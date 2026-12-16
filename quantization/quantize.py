@@ -32,7 +32,7 @@ def run_static_quantization():
     torch.backends.quantized.engine = 'qnnpack'
 
     # 2. Assign Quantization Configuration (QConfig) for INT8 activation & weight observers
-    fp32_model.qconfig = get_default_qconfig('qnnpack')
+    setattr(fp32_model, "qconfig", get_default_qconfig('qnnpack'))
 
     # 3. Prepare model: Inserts observer modules into layers to monitor activation distributions
     print("[-] Step 2: Preparing model for quantization (attaching observers)...")
