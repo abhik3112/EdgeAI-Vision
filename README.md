@@ -1,25 +1,25 @@
 # EdgeAI-Vision
+# EdgeAI-Vision
 
-EdgeAI-Vision is an experimental edge-vision pipeline built around a
-MobileNetV3-Small image classifier. It converts a pretrained PyTorch model into
-ONNX, optionally runs INT8 static quantization, measures performance, and
-streams predictions over local video files.
+Edge computer vision pipeline built around `MobileNetV3-Small`, covering ONNX export, `torchao` PT2E quantization, latency/size benchmarking, real-time video inference, Qualcomm AI Hub compilation/profiling, and native C++ AddressSanitizer smoke testing.
 
-## Pipeline
+## Project Structure
 
-1. [models/base_model.py](/Users/abhik/Downloads/EdgeAI-Vision/models/base_model.py)
-   loads MobileNetV3-Small pretrained on ImageNet.
-2. [quantization/export_onnx.py](/Users/abhik/Downloads/EdgeAI-Vision/quantization/export_onnx.py)
-   exports the model to a portable ONNX graph.
-3. [quantization/quantize.py](/Users/abhik/Downloads/EdgeAI-Vision/quantization/quantize.py)
-   prepares the model for INT8 static quantization.
-4. [inference/realtime_vision.py](/Users/abhik/Downloads/EdgeAI-Vision/inference/realtime_vision.py)
-   preprocesses frames, runs ONNX Runtime, stabilizes predictions, and displays
-   FPS and labels.
-5. [benchmarks/benchmark.py](/Users/abhik/Downloads/EdgeAI-Vision/benchmarks/benchmark.py)
-   compares PyTorch and ONNX Runtime latency, throughput, and file size.
-6. [deployment/deploy_aihub.py](/Users/abhik/Downloads/EdgeAI-Vision/deployment/deploy_aihub.py)
-   compiles and profiles the model for a Qualcomm device through AI Hub.
+- `models/base_model.py` — Loads the `MobileNetV3-Small` model.
+- `quantization/export_onnx.py` — Exports the PyTorch model to `weights/mobilenet_v3.onnx`.
+- `quantization/quantize.py` — Applies `torchao` PT2E (`X86InductorQuantizer`) and saves `weights/mobilenet_v3_quantized.pt2`.
+- `benchmarks/benchmark.py` — Measures latency, throughput (FPS), and model file size across PyTorch, ONNX Runtime, and `.pt2`.
+- `inference/realtime_vision.py` — Runs real-time video inference with ONNX Runtime, confidence gating, and temporal smoothing.
+- `deployment/deploy_aihub.py` — Compiles and profiles the model on target hardware via Qualcomm AI Hub.
+- `native/run_asan.sh` — Compiles and executes a native C++ smoke test with AddressSanitizer enabled.
+
+## Workflows
+
+### 1. Export & ONNX Runtime Benchmarking
+```bash
+python quantization/export_onnx.py
+python benchmarks/benchmark.py
+python inference/realtime_vision.py
 
 ## Simple interview explanation
 

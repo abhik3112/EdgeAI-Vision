@@ -43,23 +43,25 @@ def run_static_quantization():
     print("[-] Step 2: Preparing model for quantization (attaching observers)...")
     prepared_model = prepare_pt2e(exported_model, quantizer)
 
-    # Create dummy calibration data (batch_size=1 matches example_inputs)
+    # Create dummy calibration data
     calibration_data = torch.randn(32, 3, 224, 224)
-    calib_dataset = TensorDataset(calibration_data, torch.zeros(32))
-    calib_loader = DataLoader(calib_dataset, batch_size=1)
+    calib_dataset = TensorDataset(calibration_data, torch.zeros(32)) # The labels are zero because the model is not trained and the labels are not used.
+    calib_loader = DataLoader(calib_dataset, batch_size=1) # The loader produces one image at a time because it matches the example input shape.
 
     # 3. Calibrate
-    calibrate_model(prepared_model, calib_loader)
+    calibrate_model(prepared_model, calib_loader) # in this process, observers collect activation ranges
+    # For each observed tensor, the system records values such as: min activation, max activation
+    # These ranges are later used to calculate: scale, zero_point
 
     # 4. Convert: Replaces observers with Quantize/Dequantize (QDQ) nodes
     print("[-] Step 3: Converting model layers from FP32 to INT8 precision...")
-    quantized_model = convert_pt2e(prepared_model)
+    quantized_model = convert_pt2e(prepared_model) # uses the calibration statistics and replaces observers with actual quantization operations
 
     # Save exported quantized program (anchored to project root so it works from any working directory)
     weights_dir = REPO_ROOT / "weights"
     os.makedirs(weights_dir, exist_ok=True)
     quant_model_path = weights_dir / "mobilenet_v3_quantized.pt2"
-    exported_quantized = torch.export.export(quantized_model, example_inputs)
+    exported_quantized = torch.export.export(quantized_model, example_inputs) # It captures the already-quantized model into a new export graph
     torch.export.save(exported_quantized, str(quant_model_path))
     print(f"[+] Static INT8 Quantization successful! Saved to {quant_model_path}")
 

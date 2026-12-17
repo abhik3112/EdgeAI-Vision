@@ -4,6 +4,7 @@ from pathlib import Path
 import numpy as np
 import onnxruntime as ort
 import torch
+import torchao.quantization.pt2e  # Registers quantized_decomposed ops before torch.export.load
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 if str(REPO_ROOT) not in sys.path:
@@ -53,8 +54,13 @@ def benchmark_pt2(pt2_path: Path, input_tensor, num_iterations=100):
     if not pt2_path.exists():
         return None, None, None
 
-    exported_program = torch.export.load(str(pt2_path))
-    model = exported_program.module().eval()
+    try:
+        exported_program = torch.export.load(str(pt2_path))
+    except Exception as exc:
+        print(f"[!] Could not load .pt2 artifact ({pt2_path}): {exc}")
+        return None, None, None
+
+    model = exported_program.module()
 
     with torch.no_grad():
         for _ in range(15):
@@ -69,7 +75,6 @@ def benchmark_pt2(pt2_path: Path, input_tensor, num_iterations=100):
     fps = num_iterations / total_time
     size_mb = get_file_size_mb(pt2_path)
     return avg_latency, fps, size_mb
-
 
 def run_benchmark():
     weights_dir = REPO_ROOT / "weights"
@@ -109,12 +114,6 @@ def run_benchmark():
     print(f"{'Throughput (FPS)':<25} | {py_fps:<15.2f} | {onnx_fps:<15.2f}")
     print("=" * 65)
     print(f"[+] Execution Speedup via ONNX Runtime: {speedup:.2f}x")
-
-    pt2_latency, pt2_fps, pt2_size = benchmark_pt2(pt2_path, dummy_torch)
-    if pt2_latency is not None:
-        print(f"[+] Exported .pt2 Artifact -> Size: {pt2_size:.2f} MB | Latency: {pt2_latency:.2f} ms | FPS: {pt2_fps:.2f}")
-    print("=" * 65 + "\n")
-
 
 if __name__ == "__main__":
     run_benchmark()
